@@ -1,90 +1,52 @@
-
 from scripts.utils import *
-
 
 RDLogger.DisableLog('rdApp.warning')
 
 
-smiles = "CCC"
-mol = Chem.MolFromSmiles(smiles)
+def calculate_properties(smiles):
 
-mol = Chem.MolFromSmiles(smiles)
+    mol = Chem.MolFromSmiles(smiles.strip())
 
-if mol is not None:
+    if mol is None or mol.GetNumAtoms() == 0:
+        return None
 
-    # Identity
-    mFormula = rdMolDescriptors.CalcMolFormula(mol)
-    inchi = Chem.MolToInchi(mol)
-    inchikey = Chem.MolToInchiKey(mol)
+    properties = {
 
-    print("\n")
+        # Identity
+        "Molecular Formula": rdMolDescriptors.CalcMolFormula(mol),
+        "InChI": Chem.MolToInchi(mol),
+        "InChIKey": Chem.MolToInchiKey(mol),
 
-    print("Molecular Formula:", mFormula)
-    print("InChI:", inchi)
-    print("InChIKey:", inchikey)
+        # Composition
+        "Molecular Weight": Descriptors.MolWt(mol),
+        "Exact Molecular Weight": Descriptors.ExactMolWt(mol),
+        "Atom Count": mol.GetNumAtoms(),
+        "Atomic Symbols": [
+            atom.GetSymbol() for atom in mol.GetAtoms()
+        ],
+        "Atomic Numbers": [
+            atom.GetAtomicNum() for atom in mol.GetAtoms()
+        ],
 
-    # Composition
-    molWeight = Descriptors.MolWt(mol)
-    eMolWeight = Descriptors.ExactMolWt(mol)
-    atmCnt = mol.GetNumAtoms()
-    elements = mol.GetAtoms()
+        # Structural Properties
+        "Structure": Draw.MolToImage(mol, size=(400, 300)),
+        "Bond Count": mol.GetNumBonds(),
+        "Ring Count": rdMolDescriptors.CalcNumRings(mol),
+        "Aromatic Ring Count": rdMolDescriptors.CalcNumAromaticRings(mol),
+        "Chiral Centers": Chem.FindMolChiralCenters(
+            mol, includeUnassigned=True
+        ),
+        "Rotatable Bonds": rdMolDescriptors.CalcNumRotatableBonds(mol),
 
-    # Get element symbols (e.g., ['C', 'O', 'N'])
-    symbols = [atom.GetSymbol() for atom in mol.GetAtoms()]
+        # Physicochemical Properties
+        "LogP": Descriptors.MolLogP(mol),
+        "TPSA": rdMolDescriptors.CalcTPSA(mol),
+        "Formal Charge": Chem.GetFormalCharge(mol),
+        "Molar Refractivity": Descriptors.MolMR(mol),
 
-    # Or get atomic numbers (e.g., [6, 8, 7])
-    atomic_nums = [atom.GetAtomicNum() for atom in mol.GetAtoms()]
+        # Intermolecular Interactions
+        "Hydrogen Bond Donors": rdMolDescriptors.CalcNumHBD(mol),
+        "Hydrogen Bond Acceptors": rdMolDescriptors.CalcNumHBA(mol)
+    }
 
-    print("\n")
-    print("Molecular Weight:", molWeight)
-    print("Exact Molecular Weight:", eMolWeight)
-    print("Atom Count:", atmCnt)
-    print("Atomic Symbols:", symbols)
-    print("Atomic Number:", atomic_nums)
-
-    # Properties
-
-    structure = Draw.MolToImage(mol)
-    bondcnt = mol.GetNumBonds()
-    ringcnt = rdMolDescriptors.CalcNumRings(mol)
-    aromaticRingcnt = rdMolDescriptors.CalcNumAromaticRings(mol)
-    chiralCenters = Chem.FindMolChiralCenters(mol)
-    rotableBonds = rdMolDescriptors.CalcNumRotatableBonds(mol)
-
-    print("\n")
-    print("Structure:", structure)
-    print("Bond Count:", bondcnt)
-    print("Ring Count:", ringcnt)
-    print("Aromatic Ring Count:", aromaticRingcnt)
-    print("Chiral Centers:", chiralCenters)
-    print("Rotable Bonds:", rotableBonds)
-
-
-    # Physiochemical properties.
-
-    logP = Descriptors.MolLogP(mol)
-    tpsa = rdMolDescriptors.CalcTPSA(mol)
-    formalCharge = Chem.GetFormalCharge(mol)
-    molarRefractivity = Descriptors.MolMR(mol)
-
-
-    print("\n")
-    print("LogP:", logP)
-    print("TPSA:", tpsa)
-    print("Formal Charge:", formalCharge)
-
-    # Intermolecular Interactions.
-    hBondDonors = rdMolDescriptors.CalcNumHBD(mol)
-    hBondAcceptors = rdMolDescriptors.CalcNumHBA(mol)
-
-    print("\n")
-    print("Hydrogen Bond Donors:", hBondDonors)
-    print("Hydrogen Bond Acceptors:", hBondAcceptors)
-
-
-else:
-
-    print("SMILES string not valid.")
-
-
-
+    return properties
